@@ -111,17 +111,25 @@
     <PRIResource Include="..\Terminal\Strings\**\*.resw" />
   </ItemGroup>
 
+  <!--
+    These are None, not Content: Content is indexed into resources.pri, and
+    MakePri parses version suffixes in the license file names (e.g.,
+    "0.1.42-alpha") as resource qualifiers (warning PRI249). None items with
+    CopyToOutputDirectory are still copied and packaged.
+  -->
   <ItemGroup>
-    <Content Include="..\LICENSE">
+    <None Include="..\LICENSE">
+      <Link>LICENSE</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="..\THIRD-PARTY-NOTICES.md">
+    </None>
+    <None Include="..\THIRD-PARTY-NOTICES.md">
+      <Link>THIRD-PARTY-NOTICES.md</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="..\LICENSES\*.*">
+    </None>
+    <None Include="..\LICENSES\*.*">
       <Link>LICENSES\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    </None>
   </ItemGroup>
 
   <!--
@@ -140,8 +148,16 @@
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
     <GenerateAppInstallerFile>False</GenerateAppInstallerFile>
-    <AppxPackageSigningEnabled>True</AppxPackageSigningEnabled>
-    <PackageCertificateThumbprint>470C2ADC9D549C61B677423C83E60199F30C6C0A</PackageCertificateThumbprint>
+    <!--
+      Only Release packages are signed. Debug builds are deployed as an
+      unsigned loose layout (requires Developer Mode; see
+      scripts/Deploy-Dev.ps1), so an expired or missing certificate never
+      blocks the inner loop. Override the certificate with
+      /p:PackageCertificateThumbprint=...
+    -->
+    <AppxPackageSigningEnabled Condition="'$(Configuration)' == 'Debug'">False</AppxPackageSigningEnabled>
+    <AppxPackageSigningEnabled Condition="'$(Configuration)' != 'Debug'">True</AppxPackageSigningEnabled>
+    <PackageCertificateThumbprint Condition="'$(PackageCertificateThumbprint)' == ''">470C2ADC9D549C61B677423C83E60199F30C6C0A</PackageCertificateThumbprint>
     <AppxPackageSigningTimestampDigestAlgorithm>SHA256</AppxPackageSigningTimestampDigestAlgorithm>
     <AppxAutoIncrementPackageRevision>False</AppxAutoIncrementPackageRevision>
     <AppxSymbolPackageEnabled>False</AppxSymbolPackageEnabled>

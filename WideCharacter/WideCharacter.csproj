@@ -14,8 +14,24 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" />
 
-  <Target Name="GenerateEmoji" BeforeTargets="BeforeCompile">
-    <Exec Command="dotnet run --project ..\EmojiGenerator\EmojiGenerator.csproj --outputPath $(MSBuildProjectDirectory) --namespace Spakov.WideCharacter" />
+  <!--
+    EmojiGenerator is a build-time tool. Referencing it (without referencing its
+    assembly) makes MSBuild build it exactly once, before this project, instead
+    of racing a parallel solution build via "dotnet run". It is pinned to AnyCPU
+    so it stays runnable on the build host when cross-building (e.g., ARM64 on
+    x64).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\EmojiGenerator\EmojiGenerator.csproj"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="EmojiGeneratorAssembly"
+                      SetPlatform="Platform=AnyCPU"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
+
+  <Target Name="GenerateEmoji" BeforeTargets="BeforeCompile" DependsOnTargets="ResolveProjectReferences">
+    <Error Condition="'@(EmojiGeneratorAssembly)'==''" Text="EmojiGenerator build output was not resolved." />
+    <Exec Command="dotnet &quot;@(EmojiGeneratorAssembly)&quot; --outputPath &quot;$(MSBuildProjectDirectory)&quot; --namespace Spakov.WideCharacter" />
   </Target>
 
 </Project>

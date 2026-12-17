@@ -3,6 +3,32 @@ This project uses **Nerdbank.GitVersioning** to handle build version numbers aut
 
 We maintain a single active release branch (e.g. release/v1.0). All day‑to‑day development happens off this branch. `main`` exists primarily for historical merges and version bumps—it is not deployed from directly.
 
+## 🔹 Building and Running Locally
+Furminal is a packaged (MSIX) app and depends on package identity (e.g., `ApplicationData`), so it must be deployed as a package to run.
+
+### Prerequisites
+- Visual Studio 2022 with the .NET desktop and C++ (MSVC + CMake) workloads, for the matching host architecture (x64 or ARM64)
+- PowerShell 7 (`pwsh`) and `vswhere` (`winget install vswhere`)
+- **Developer Mode** enabled (Settings → System → For developers)
+- The `utf8proc` submodule (`git submodule update --init`)
+
+### Deploy a development build
+```powershell
+pwsh scripts\Deploy-Dev.ps1
+```
+
+This builds the solution, packages it, expands the package into `out\dev\layout`, removes any installed Furminal package, registers the layout, and launches it. It prints the version and install location it deployed, so a stale build is easy to spot.
+
+Options: `-Platform x64|ARM64` (defaults to the host), `-Configuration Debug|Release`, `-NoBuild` (redeploy the last package), `-NoLaunch`.
+
+### Signing
+- **Debug** packages are unsigned. Development builds are registered as a loose layout, which only requires Developer Mode. A missing or expired certificate never blocks development.
+- **Release** packages are signed with the certificate whose thumbprint is in `Furminal.csproj`. Override it per build with `/p:PackageCertificateThumbprint=<thumbprint>`. The certificate must be in `Cert:\CurrentUser\My` and must not be expired (`APPX0108`).
+
+### Gotchas
+- If Visual Studio deploys appear to succeed but you are running old code, check the version that `Get-AppxPackage Furminal` reports. Signing failures can leave a stale `bin\...\AppX` layout behind.
+- Windows will not install a lower package version over a higher one. `Deploy-Dev.ps1` removes the installed package first for this reason.
+
 ## 🔹 Branch Naming
 - `release/vX.Y` → **the release branch** (only one active at a time).
 - `feature/xyz` → new feature branches (cut from the release branch).
